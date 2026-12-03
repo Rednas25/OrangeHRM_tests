@@ -59,20 +59,11 @@ def test_login_with_required_field_empty(driver, filled_field, value, empty_fiel
     )
     assert error_message.text == "Required"
 
-def test_ft_a05_logout_requires_login_to_access_dashboard(driver):
+def test_ft_a05_logout_requires_login_to_access_dashboard(logged_in_driver):
+    driver = logged_in_driver
     wait = WebDriverWait(driver, 15)
-
-    #Login part
-    wait.until(EC.element_to_be_clickable((By.NAME, "username"))).send_keys("Admin")
-    wait.until(EC.element_to_be_clickable((By.NAME, "password"))).send_keys("admin123")
-    driver.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
-
-    wait.until(
-        EC.visibility_of_element_located((By.XPATH, "//h6[normalize-space()='Dashboard']"))
-    )
     dashboard_url = driver.current_url
 
-    #logout part
     wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, ".oxd-userdropdown-tab"))).click()
     wait.until(EC.element_to_be_clickable((By.LINK_TEXT, "Logout"))).click()
     wait.until(EC.visibility_of_element_located((By.NAME, "username")))
