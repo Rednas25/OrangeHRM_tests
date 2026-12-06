@@ -32,3 +32,15 @@ def logged_in_driver(driver):
         (By.XPATH, "//h6[normalize-space()='Dashboard']")
     ))
     return driver
+
+def pytest_terminal_summary(terminalreporter):
+    durations = {}
+
+    for reports in terminalreporter.stats.values():
+        for report in reports:
+            if isinstance(report, pytest.TestReport):
+                durations[report.nodeid] = durations.get(report.nodeid, 0.0) + report.duration
+
+    terminalreporter.write_sep("=", "Total time per test")
+    for test_id, seconds in durations.items():
+        terminalreporter.write_line(f"{seconds:7.2f} s  {test_id}")
