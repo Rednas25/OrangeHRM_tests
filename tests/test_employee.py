@@ -164,7 +164,7 @@ def test_ft_c03_search_employee_by_existing_id(logged_in_driver, temporary_emplo
     assert employee["last_name"] in cells
 
 
-def test_ft_c04_search_employee_by_non_existing_id(logged_in_driver):
+def test_ft_c04_search_employee_by_non_existing_id(logged_in_driver, llm_judge):
     wait = WebDriverWait(logged_in_driver, 15)
     open_pim(wait)
 
@@ -172,9 +172,16 @@ def test_ft_c04_search_employee_by_non_existing_id(logged_in_driver):
 
     assert "No Records Found" in logged_in_driver.find_element(*RECORDS_COUNTER).text
     assert logged_in_driver.find_elements(*TABLE_ROWS) == []
+    llm_judge(
+        logged_in_driver,
+        """
+        1. Nad tabelą widoczny jest komunikat 'No Records Found'.
+        2. Tabela wyników pod formularzem wyszukiwania jest całkowicie pusta (brak wierszy z danymi).
+        3. Brak niekończącego się spinnera ładowania ani komunikatów o błędach systemu.
+        """
+    )
 
-
-def test_ft_c05_edit_employee_last_name(logged_in_driver, temporary_employee):
+def test_ft_c05_edit_employee_last_name(logged_in_driver, temporary_employee, llm_judge):
     wait = WebDriverWait(logged_in_driver, 15)
     employee = temporary_employee
     updated_last_name = f"Updated{uuid4().hex[:8]}"
@@ -191,7 +198,14 @@ def test_ft_c05_edit_employee_last_name(logged_in_driver, temporary_employee):
     last_name_input.send_keys(updated_last_name)
     assert last_name_input.get_property("value") == updated_last_name
     submit_and_wait_for_toast(wait, PERSONAL_DETAILS_SAVE)
-
+    llm_judge(
+        logged_in_driver,
+        f"""
+        1. Widoczny jest zielony komunikat potwierdzenia (toast 'Successfully Updated').
+        2. W polu 'Last Name' oraz w nagłówku profilu pracownika widnieje nowe nazwisko '{updated_last_name}'.
+        3. Stare nazwisko '{employee["last_name"]}' nie jest już widoczne na ekranie.
+        """
+    )
     open_pim(wait)
     search_by_employee_id(wait, employee["employee_id"])
     found_row = wait.until(

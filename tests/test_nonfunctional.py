@@ -72,7 +72,7 @@ def test_nf_02_keyboard_login(driver):
 
 
 @pytest.mark.parametrize("width", [360, 1280])
-def test_nf_03_login_viewport(driver, width):
+def test_nf_03_login_viewport(driver, width,llm_judge):
     driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride", {
         "width": width, "height": 800, "deviceScaleFactor": 1, "mobile": False,
     })
@@ -98,11 +98,20 @@ def test_nf_03_login_viewport(driver, width):
         field.send_keys(value)
         assert field.get_property("value") == value
         assert driver.execute_script("return scrollX") == 0
+    llm_judge(
+        driver,
+        f"""
+        1. Strona logowania OrangeHRM jest poprawnie wyrenderowana dla szerokości ekranu {width}px.
+        2. Pola 'Username' i 'Password' są wypełnione, a hasło jest zamaskowane kropkami/gwiazdkami.
+        3. Przycisk 'Login' jest w pełni widoczny i nie wychodzi poza krawędź ekranu.
+        4. Żadne teksty, ikony ani logo nie nachodzą na siebie.
+        """
+    )
     controls[2].click()
     WebDriverWait(driver, 15).until(EC.visibility_of_element_located(DASHBOARD))
 
 
-def test_nf_04_password_masking(driver):
+def test_nf_04_password_masking(driver, llm_judge):
     field = WebDriverWait(driver, 15).until(EC.element_to_be_clickable(PASSWORD))
     sample = "NF04-Proba-7x"
     assert field.get_property("type") == "password"
@@ -117,3 +126,10 @@ def test_nf_04_password_masking(driver):
         assert field.get_property("value") == sample, stage
         assert field.get_property("type") == "password", stage
         assert sample not in form.get_property("innerText"), stage
+    llm_judge(
+        driver,
+        f"""
+        1. Pole 'Password' jest wypełnione, ale znaki są całkowicie zamaskowane (widoczne są wyłącznie kropki lub gwiazdki).
+        2. Nigdzie na ekranie (ani w polu hasła, ani w podpowiedziach) nie jest widoczny jawny tekst '{sample}'.
+        """
+    )

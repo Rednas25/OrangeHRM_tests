@@ -41,7 +41,7 @@ def temporary_job_title(logged_in_driver):
     if logged_in_driver.find_elements(*row):
         delete_job_title(wait, job_title)
 
-def test_ft_b01_add_job_title(logged_in_driver, temporary_job_title):
+def test_ft_b01_add_job_title(logged_in_driver, temporary_job_title, llm_judge):
     wait = WebDriverWait(logged_in_driver, 15)
     job_title = temporary_job_title
     description = "Manual_Tester description"
@@ -60,7 +60,14 @@ def test_ft_b01_add_job_title(logged_in_driver, temporary_job_title):
         message=f"Job title '{job_title}' was not found after saving.",
     )
     assert description in [cell.text for cell in saved_row.find_elements(By.CSS_SELECTOR, "[role='cell']")]
-
+    llm_judge(
+        logged_in_driver,
+        f"""
+        1. Na liście stanowisk (Job Titles) widoczny jest wiersz o nazwie '{job_title}'.
+        2. W kolumnie opisu obok tego stanowiska widoczny jest tekst '{description}'.
+        3. Układ tabeli jest czytelny: kolumny są wyrównane, a ikony edycji (ołówek) i usuwania (kosz) są widoczne po prawej stronie wiersza.
+        """
+    )
 def test_ft_b02_job_title_is_required(logged_in_driver):
     wait = WebDriverWait(logged_in_driver, 15)
     open_job_titles(wait)

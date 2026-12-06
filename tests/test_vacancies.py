@@ -141,7 +141,7 @@ def test_ft_d01_add_vacancy(logged_in_driver, new_vacancy_name):
     assert JOB_TITLE in [cell.text for cell in row.find_elements(By.CSS_SELECTOR, "[role='cell']")]
 
 
-def test_ft_d02_vacancy_name_is_required(logged_in_driver):
+def test_ft_d02_vacancy_name_is_required(logged_in_driver,llm_judge):
     wait = WebDriverWait(logged_in_driver, 15)
     open_vacancies(wait)
 
@@ -159,7 +159,14 @@ def test_ft_d02_vacancy_name_is_required(logged_in_driver):
 
     assert error.text == "Required"
     assert "/recruitment/addJobVacancy" in logged_in_driver.current_url
-
+    llm_judge(
+        logged_in_driver,
+        """
+        1. Formularz 'Add Vacancy' pozostaje otwarty (brak zapisu).
+        2. Pod polem 'Vacancy Name' widoczny jest czerwony komunikat błędu 'Required'.
+        3. Pola 'Job Title' oraz 'Hiring Manager' są wypełnione poprawnie bez błędów walidacji.
+        """
+    )
 
 def test_ft_d03_filter_vacancies_by_job_title(logged_in_driver, new_vacancy_name):
     wait = WebDriverWait(logged_in_driver, 15)
