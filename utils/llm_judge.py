@@ -1,7 +1,9 @@
-import base64
 import os
-from openai import OpenAI
+from google import genai
+from google.genai import types
 from pydantic import BaseModel, Field
+
+MODEL_NAME = "gemini-3.5-flash-lite"
 
 
 class JudgeVerdict(BaseModel):
@@ -22,70 +24,55 @@ class FailureDiagnosis(BaseModel):
     suggested_fix: str = Field(description="Sugestia naprawy testu lub zgłoszenia błędu.")
 
 
-def _get_client() -> OpenAI:
-    api_key = os.getenv("OPENAI_API_KEY")
+def _get_client() -> genai.Client:
+    api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
-        raise RuntimeError("Brak zmiennej środowiskowej OPENAI_API_KEY wymaganej przez LLM Judge.")
-    return OpenAI(api_key=api_key)
+        raise RuntimeError("Brak zmiennej środowiskowej GEMINI_API_KEY wymaganej przez LLM Judge.")
+    return genai.Client(api_key=api_key)
 
 
 def evaluate_ui(screenshot_bytes: bytes, criteria: str) -> JudgeVerdict:
     """Ocenia zrzut ekranu pod kątem kryteriów akceptacji UI/UX."""
     client = _get_client()
-    b64_image = base64.b64encode(screenshot_bytes).decode("utf-8")
 
-    response = client.beta.chat.completions.parse(
-        model="gpt-4o-mini",
-        temperature=0.0,
-        messages=[
-            {
-                "role": "system",
-                "content": (
-                    "Jesteś Senior QA Automation Engineerem testującym system HR (OrangeHRM). "
-                    "Oceniasz zrzuty ekranu z testów Selenium. Ignoruj losowe ciągi UUID w nazwach testowych "
-                    "(np. 'Manual_Vacancy 8f9a...'). Skup się wyłącznie na podanych kryteriach akceptacji."
-                ),
-            },
-            {
-                "role": "user",
-                "content": [
-                    {"type": "text", "text": f"Kryteria akceptacji:\n{criteria}"},
-                    {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64_image}"}},
-                ],
-            },
+    response = client.models.generate_content(
+        model=MODEL_NAME,
+        contents=[
+            types.Part.from_bytes(data=screenshot_bytes, mime_type="image/png"),
+            f"Kryteria akceptacji do weryfikacji:\n{criteria}",
         ],
-        response_format=JudgeVerdict,
+        config=types.GenerateContentConfig(
+            system_instruction=(
+                "Jesteś Senior QA Automation Engineerem testującym system HR (OrangeHRM). "
+                "Oceniasz zrzuty ekranu z testów Selenium. Ignoruj losowe ciągi UUID w nazwach testowych "
+                "(np. 'Manual_Vacancy 8f9a...'). Skup się wyłącznie na podanych kryteriach akceptacji."
+            ),
+            temperature=0.0,
+            response_mime_type="application/json",
+            response_schema=JudgeVerdict,
+        ),
     )
-    return response.choices[0].message.parsed
+    return response.parsed
 
 
 def diagnose_test_failure(screenshot_bytes: bytes, test_name: str, error_traceback: str) -> FailureDiagnosis:
     """Analizuje zrzut ekranu z momentu porażki testu Selenium."""
     client = _get_client()
-    b64_image = base64.b64encode(screenshot_bytes).decode("utf-8")
 
-    response = client.beta.chat.completions.parse(
-        model="gpt-4o-mini",
-        temperature=0.0,
-        messages=[
-            {
-                "role": "system",
-                "content": (
-                    "Analizujesz przyczyny porażek testów automatycznych Selenium w aplikacji OrangeHRM. "
-                    "Na podstawie zrzutu ekranu oraz fragmentu błędu Pytest określ, co poszło nie tak."
-                ),
-            },
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "text",
-                        "text": f"Nazwa testu: {test_name}\nFragment błędu:\n{error_traceback[:1000]}",
-                    },
-                    {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64_image}"}},
-                ],
-            },
+    response = client.models.generate_content(
+        model=MODEL_NAME,
+        contents=[
+            types.Part.from_bytes(data=screenshot_bytes, mime_type="image/png"),
+            f"Nazwa testu: {test_name}\nFragment błędu:\n{error_traceback[-1500]}",
         ],
-        response_format=FailureDiagnosis,
+        config=types.GenerateContentConfig(
+            system_instruction=(
+                "Analizujesz przyczyny porażek testów automatycznych Selenium w aplikacji OrangeHRM. "
+                "Na podstawie zrzutu ekranu oraz fragmentu błędu Pytest określ, co poszło nie tak."
+            ),
+            temperature=0.0,
+            response_mime_type="application/json",
+            response_schema=FailureDiagnosis,
+        ),
     )
-    return response.choices[0].message.parsed
+    return response.parsed

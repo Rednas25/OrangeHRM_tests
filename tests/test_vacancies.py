@@ -1,10 +1,12 @@
 from uuid import uuid4
 
 import pytest
+import sys
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
+SELECT_ALL = Keys.COMMAND if sys.platform == "darwin" else Keys.CONTROL
 
 
 JOB_TITLE = "QA Engineer"
@@ -23,7 +25,12 @@ TOAST = (
 ADDED_URL = r"/recruitment/addJobVacancy/\d+"
 UPDATED_URL = r"/recruitment/viewJobVacancy"
 
-
+def clear_and_type(element, text: str):
+    current = element.get_property("value") or ""
+    if current:
+        element.send_keys(Keys.END)
+        element.send_keys(Keys.BACKSPACE * len(current))
+    element.send_keys(text)
 def row_locator(name):
     return (By.XPATH, f"//*[@role='row'][.//*[@role='cell' and .='{name}']]")
 
@@ -213,9 +220,7 @@ def test_ft_d04_rename_vacancy(logged_in_driver, new_vacancy_name):
     wait.until(EC.text_to_be_present_in_element_value(VACANCY_NAME_INPUT, original))
     name_input = wait.until(EC.element_to_be_clickable(VACANCY_NAME_INPUT))
 
-    name_input.send_keys(Keys.CONTROL, "a")
-    name_input.send_keys(Keys.BACKSPACE)
-    name_input.send_keys(updated)
+    clear_and_type(name_input, updated)
 
     assert name_input.get_property("value") == updated
 
