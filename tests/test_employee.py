@@ -1,10 +1,12 @@
 from uuid import uuid4
 
 import pytest
+import sys
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
+SELECT_ALL = Keys.COMMAND if sys.platform == "darwin" else Keys.CONTROL
 
 RECORDS_COUNTER = (By.XPATH, "//span[contains(., 'Records Found') or contains(., 'Record Found')]")
 EMPLOYEE_ID_INPUT = (By.XPATH, "//label[.='Employee Id']/following::input[1]")
@@ -13,6 +15,12 @@ PERSONAL_DETAILS_SAVE = (By.XPATH, "//h6[normalize-space()='Personal Details']/f
 TABLE_ROWS = (By.CSS_SELECTOR, ".oxd-table-body [role='row']")
 FORM_LOADER = (By.CSS_SELECTOR, ".oxd-form-loader")
 
+def clear_and_type(element, text: str):
+    current = element.get_property("value") or ""
+    if current:
+        element.send_keys(Keys.END)
+        element.send_keys(Keys.BACKSPACE * len(current))
+    element.send_keys(text)
 
 def click_save(wait, locator=None):
     wait.until(EC.invisibility_of_element_located(FORM_LOADER))
@@ -42,9 +50,7 @@ def add_employee(wait, employee, include_last_name=True):
 
     id_input = wait.until(EC.element_to_be_clickable(EMPLOYEE_ID_INPUT))
     wait.until(lambda d: d.find_element(*EMPLOYEE_ID_INPUT).get_property("value") != "")
-    id_input.send_keys(Keys.CONTROL, "a")
-    id_input.send_keys(Keys.BACKSPACE)
-    id_input.send_keys(employee["employee_id"])
+    clear_and_type(id_input, employee["employee_id"])
     assert id_input.get_property("value") == employee["employee_id"]
 
     click_save(wait)
@@ -192,12 +198,10 @@ def test_ft_c05_edit_employee_last_name(logged_in_driver, temporary_employee, ll
     wait.until(EC.text_to_be_present_in_element_value(last_name_field, employee["last_name"]))
 
     last_name_input = wait.until(EC.element_to_be_clickable(last_name_field))
-    last_name_input.send_keys(Keys.CONTROL, "a")
-    last_name_input.send_keys(Keys.BACKSPACE)
-
-    last_name_input.send_keys(updated_last_name)
+    clear_and_type(last_name_input, updated_last_name)
     assert last_name_input.get_property("value") == updated_last_name
     submit_and_wait_for_toast(wait, PERSONAL_DETAILS_SAVE)
+    wait.until(EC.invisibility_of_element_located(FORM_LOADER))
     llm_judge(
         logged_in_driver,
         f"""

@@ -3,8 +3,9 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 import pytest
+import sys
 from selenium.webdriver.common.keys import Keys
-
+SELECT_ALL = Keys.COMMAND if sys.platform == "darwin" else Keys.CONTROL
 def open_job_titles(wait):
     wait.until(EC.element_to_be_clickable((By.LINK_TEXT, "Admin"))).click()
     wait.until(EC.element_to_be_clickable((By.XPATH, "//nav//span[contains(., 'Job')]"))).click()
@@ -18,7 +19,12 @@ def delete_job_title(wait, job_title):
     wait.until(EC.element_to_be_clickable(delete_button)).click()
     wait.until(EC.element_to_be_clickable(confirm_button)).click()
     wait.until(EC.invisibility_of_element_located((By.XPATH, row_xpath)))
-
+def clear_and_type(element, text: str):
+    current = element.get_property("value") or ""
+    if current:
+        element.send_keys(Keys.END)
+        element.send_keys(Keys.BACKSPACE * len(current))
+    element.send_keys(text)
 
 @pytest.fixture
 # create unique name and clean up a job title if test leaves it behind
@@ -60,6 +66,7 @@ def test_ft_b01_add_job_title(logged_in_driver, temporary_job_title, llm_judge):
         message=f"Job title '{job_title}' was not found after saving.",
     )
     assert description in [cell.text for cell in saved_row.find_elements(By.CSS_SELECTOR, "[role='cell']")]
+    logged_in_driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", saved_row)
     llm_judge(
         logged_in_driver,
         f"""
@@ -109,12 +116,7 @@ def test_ft_b03_edit_job_description(logged_in_driver, temporary_job_title):
     description_input = wait.until(EC.element_to_be_clickable(description_field))
 
     # Clear Previous descrption
-    description_input.send_keys(Keys.CONTROL, "a")
-    description_input.send_keys(Keys.BACKSPACE)
-
-    #insert new description
-    description_input.send_keys(updated_description)
-
+    clear_and_type(description_input, updated_description)
     assert description_input.get_property("value") == updated_description
     wait.until(EC.element_to_be_clickable(save_button)).click()
 
