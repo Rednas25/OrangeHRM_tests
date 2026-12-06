@@ -59,7 +59,7 @@ def test_login_with_required_field_empty(driver, filled_field, value, empty_fiel
     )
     assert error_message.text == "Required"
 
-def test_ft_a05_logout_requires_login_to_access_dashboard(logged_in_driver):
+def test_ft_a05_logout_requires_login_to_access_dashboard(logged_in_driver, llm_judge):
     driver = logged_in_driver
     wait = WebDriverWait(driver, 15)
     dashboard_url = driver.current_url
@@ -71,3 +71,11 @@ def test_ft_a05_logout_requires_login_to_access_dashboard(logged_in_driver):
     driver.get(dashboard_url)
     wait.until(EC.url_contains("/auth/login"), message="Expected a redirect to the login page.")
     assert wait.until(EC.visibility_of_element_located((By.NAME, "username"))).is_displayed()
+    llm_judge(
+        driver,
+        """
+        1. Widoczny jest wyłącznie ekran logowania OrangeHRM (pola Username, Password i przycisk Login).
+        2. Brak jakichkolwiek elementów z panelu administracyjnego (bocznego menu, paska użytkownika, widgetów Dashboardu).
+        3. Pola formularza logowania są puste (brak zapisanych danych z poprzedniej sesji).
+        """
+    )
