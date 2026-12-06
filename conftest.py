@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 import pytest
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -5,9 +6,19 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
 @pytest.fixture
-def driver():
-    with webdriver.Chrome() as browser:
-        browser.get("https://opensource-demo.orangehrmlive.com/")
+def login_session():
+    @contextmanager
+    def open_session():
+        with webdriver.Chrome() as browser:
+            browser.get("https://opensource-demo.orangehrmlive.com/")
+            yield browser
+
+    return open_session
+
+
+@pytest.fixture
+def driver(login_session):
+    with login_session() as browser:
         yield browser
 
 @pytest.fixture
